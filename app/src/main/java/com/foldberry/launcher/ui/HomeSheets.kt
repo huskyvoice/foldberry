@@ -63,6 +63,7 @@ internal fun HomeSheets(home: HomeController, topInset: Dp) {
             is EditTarget.App -> AssignSheet(
                 title = target.title(resources),
                 current = target.current(assignments),
+                initial = target.initial,
                 assignments = assignments,
                 catalogState = catalogState,
                 catalog = app.catalog,

@@ -47,8 +47,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -79,7 +82,10 @@ import com.foldberry.launcher.ui.screen.rememberNow
 
 private val CardShape = RoundedCornerShape(6.dp)
 private val Accent = SheetAccent
-private val Divider = Color(0x12FFFFFF)
+// 帯・罫線はカレンダーと共通の BB OS 風(ui/BbBands.kt。docs/mock/hub2-mock.html の案 B。2026-11-28 オーナー決定)。
+private val Divider = BbGridLine
+private val HeaderHeight = 24.dp
+private val DayBandHeight = 16.dp
 private val KindColumnWidth = 46.dp
 private val RowHeight = 44.dp
 private val RowIconSize = 28.dp
@@ -118,6 +124,7 @@ fun HubPanel(
     val hubItems by NotificationCounter.items.collectAsState()
     var filter by remember { mutableStateOf<NotificationKind?>(null) }
     val language = rememberClockLanguage()
+    val headerShadow = with(LocalDensity.current) { Shadow(Color.Black, Offset(0f, -1.dp.toPx())) }
     // 時刻の 12/24 は大時計と同じ設定に従う(端末に従うときは描くたびに読む。軽い)。
     val is24 = hourFormat.is24(DateFormat.is24HourFormat(context))
 
@@ -142,8 +149,8 @@ fun HubPanel(
     Row(
         modifier
             .clip(CardShape)
-            .background(Color(0x9E12141A), CardShape)
-            .border(1.dp, Color(0x14FFFFFF), CardShape),
+            .background(BbCardBackground, CardShape)
+            .border(1.dp, BbCardBorder, CardShape),
     ) {
         val all = hubItems
         if (all == null) {
@@ -161,14 +168,14 @@ fun HubPanel(
             countOf = { kind -> if (kind == null) counts.total else counts.count(kind) },
             onSelect = { filter = it },
         )
-        Box(Modifier.fillMaxHeight().width(1.dp).background(Divider))
         val shown = HubItems.filter(all, filter)
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(
-                Modifier.fillMaxWidth().height(30.dp).then(headerModifier).padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().height(HeaderHeight).bbHeaderBand().then(headerModifier).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText("Hub", style = TextStyle(color = Color(0xEEFFFFFF), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold))
+                // 見出しはカレンダーの月名と同じく、帯の光沢に合わせて上へ 1dp の影。
+                BasicText("Hub", style = TextStyle(color = Color(0xEEFFFFFF), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, shadow = headerShadow))
                 if (shown.isNotEmpty()) {
                     BasicText(
                         shown.size.toString(),
@@ -191,23 +198,32 @@ fun HubPanel(
                     )
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Divider))
             if (shown.isEmpty()) {
                 Message(stringResource(R.string.hub_empty), Modifier.fillMaxSize())
             } else {
+                // 日付ごとにまとめ、先頭に日付の帯(BB OS のメッセージ一覧の「今日」「昨日」の帯)。shown は新しい順なので日もその順。
+                val days = shown.groupBy { HubItems.dayOf(it.postTime, now) }
+                val today = now.toLocalDate()
                 LazyColumn(Modifier.fillMaxSize()) {
-                    // key は通知の key: 新しい通知が先頭に入っても、行が入れ替わってちらつかない。
-                    items(shown, key = { it.key }) { item ->
-                        val entry = appsByPackage[item.packageName]
-                        HubRow(
-                            item = item,
-                            preview = preview,
-                            appLabel = entry?.label ?: item.packageName,
-                            entry = entry,
-                            time = HubItems.timeLabel(item.postTime, now, is24, language),
-                            onClick = { open(item) },
-                            onDismiss = if (picking) null else ({ dismiss(listOf(item.key)) }),
-                        )
+                    days.forEach { (day, dayItems) ->
+                        // 帯はスクロールしても上に残す。key は通知の key と重ならない形にする。
+                        stickyHeader(key = "day-$day") {
+                            DayBand(HubItems.dayLabel(day, now, language), dayItems.size)
+                        }
+                        // key は通知の key: 新しい通知が先頭に入っても、行が入れ替わってちらつかない。
+                        items(dayItems, key = { it.key }) { item ->
+                            val entry = appsByPackage[item.packageName]
+                            HubRow(
+                                item = item,
+                                preview = preview,
+                                appLabel = entry?.label ?: item.packageName,
+                                entry = entry,
+                                // 昨日より前は日付を帯に任せて時刻を出さない(案 B)。
+                                time = if (day == today) HubItems.timeLabel(item.postTime, now, is24, language) else "",
+                                onClick = { open(item) },
+                                onDismiss = if (picking) null else ({ dismiss(listOf(item.key)) }),
+                            )
+                        }
                     }
                 }
             }
@@ -215,10 +231,30 @@ fun HubPanel(
     }
 }
 
+/** 日付の帯(左=今日/昨日/11/26(木)、右=その日の件数)。カレンダーの曜日の帯と同じ見た目。 */
+@Composable
+private fun DayBand(label: String, count: Int) {
+    Row(
+        Modifier.fillMaxWidth().height(DayBandHeight).bbSubBand()
+            // 上に貼り付いた帯は下の行に重なる。当たり判定が無いと下の行のタップ・横払い(開く・消す)に抜けるので、帯にも持たせる
+            // (重なった兄弟は一番上だけが受け取る)。消費はしない: 消費すると帯から始めた縦スクロールを LazyColumn が取り消すため。
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(label, Modifier.weight(1f), style = TextStyle(color = BbBandText, fontSize = 10.5.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        BasicText(count.toString(), style = TextStyle(color = Color(0x73FFFFFF), fontSize = 10.5.sp, fontWeight = FontWeight.Medium))
+    }
+}
+
 /** 左の種類の列。null=すべて。件数は 0 なら出さない。押すとその種類に絞る(もう一度押すと全に戻す)。 */
 @Composable
 private fun KindColumn(selected: NotificationKind?, countOf: (NotificationKind?) -> Int, onSelect: (NotificationKind?) -> Unit) {
-    Column(Modifier.width(KindColumnWidth).fillMaxHeight().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    // 曜日の帯と同じ暗い帯を縦に(右端の暗い線が一覧との境目)。
+    Column(
+        Modifier.width(KindColumnWidth).fillMaxHeight().bbSideBand().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         (listOf<NotificationKind?>(null) + NotificationKind.entries).forEach { kind ->
             val on = kind == selected
             val count = countOf(kind)
@@ -235,7 +271,7 @@ private fun KindColumn(selected: NotificationKind?, countOf: (NotificationKind?)
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val tint = if (on) Accent else Color(0x8CFFFFFF)
+                val tint = if (on) Accent else BbBandText
                 if (kind == null) {
                     BasicText(
                         stringResource(R.string.hub_kind_all_short),

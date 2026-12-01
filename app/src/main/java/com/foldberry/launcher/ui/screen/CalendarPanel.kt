@@ -44,6 +44,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -62,7 +65,13 @@ import com.foldberry.launcher.data.CalendarDay
 import com.foldberry.launcher.data.JapaneseHolidays
 import com.foldberry.launcher.data.MainPanelKind
 import com.foldberry.launcher.data.MonthCalendar
+import com.foldberry.launcher.ui.BbBandText
+import com.foldberry.launcher.ui.BbCardBackground
+import com.foldberry.launcher.ui.BbCardBorder
+import com.foldberry.launcher.ui.BbGridLine
 import com.foldberry.launcher.ui.LineIcon
+import com.foldberry.launcher.ui.bbHeaderBand
+import com.foldberry.launcher.ui.bbSubBand
 import com.foldberry.launcher.ui.SheetAccent
 import com.foldberry.launcher.ui.icons.FoldBerryIcons
 import java.time.DayOfWeek
@@ -75,12 +84,18 @@ private val HolidayColor = Color(0xFFFF8A8A)
 private val SaturdayColor = Color(0xFF8AB8FF)
 private val TodayLine = SheetAccent
 
-/** 見出し・曜日・余白の高さ(行の高さの計算に使う)。 */
-private val HeaderHeight = 22.dp
-private val WeekdayHeight = 15.dp
-private val CardPadding = 6.dp
-// カバーは行の高さを 26dp まで取り、文字は 22dp の行の大きさに据え置いて行間を広げる(2026-11-17 オーナー要望)。
-private val MaxRow = 26.dp
+/**
+ * 見出し・曜日の高さ(行の高さの計算に使う)。帯はカードの上端から置き、枠線は帯の上に重ねて描く
+ * (Hub と同じ置き方。内側に余白を取ると、フリップしたとき見出しの帯が 1dp ずれて見えた。2026-11-28)。
+ */
+private val HeaderHeight = 24.dp
+private val WeekdayHeight = 16.dp
+
+// BB OS(Bold 系)のカレンダー風(docs/mock/calendar2-mock.html の案 B。2026-11-28 オーナー決定)。
+// 帯・罫線の色は Hub と共通(ui/BbBands.kt)。今日の印だけは従来の下線のまま(オーナー指定)。
+private val WeekendTint = Color(0x06FFFFFF)
+// 文字は 22dp の行の大きさに据え置き、行の高さは枠いっぱいに広げて行間にする(2026-11-28: フリップで Hub と高さをそろえる。
+// 旧: カバーは行を 26dp までにして、低いカードを上下中央に置いていた)。
 private val MaxTextRow = 22.dp
 private val MinRow = 14.dp
 
@@ -105,7 +120,8 @@ fun CoverTileArea(
     Column(modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         FlipPanel(kind, onFlip, Modifier.weight(1f).fillMaxWidth()) { face, header ->
             when (face) {
-                MainPanelKind.CALENDAR -> FittedMonthCalendar(shown, today, { shown = it }, Modifier.fillMaxSize(), headerModifier = header)
+                // 表と裏は同じ枠(下端 8dp 空け)に置き、フリップで高さが変わらないようにする。
+                MainPanelKind.CALENDAR -> FittedMonthCalendar(shown, today, { shown = it }, Modifier.fillMaxSize().padding(bottom = 8.dp), headerModifier = header)
                 MainPanelKind.HUB -> hub(header, Modifier.fillMaxSize().padding(bottom = 8.dp))
             }
         }
@@ -122,8 +138,8 @@ internal fun rememberShownMonth(today: LocalDate): MutableState<YearMonth> {
 }
 
 /**
- * 月のカレンダーを [modifier] の枠に収めて上下中央に置く。カバーのタイル部とメインの一覧の枠(§4.5)で共用。
- * 行の高さ: 6 週ぶんが枠に収まるよう、[maxRow] を上限に縮める(余りは上下に振り分けて中央に寄せる)。
+ * 月のカレンダーを [modifier] の枠に収める。カバーのタイル部とメインの一覧の枠(§4.5)で共用。
+ * 行の高さ: 既定は枠いっぱい(Hub と同じ高さ)。[maxRow] を指定するとそれを上限にし、低いカードを上下中央に置く。
  * 日付の文字は行の高さに合わせるが、[maxTextRow] の行より大きくはしない(それ以上は行間として空ける)。
  */
 @Composable
@@ -132,17 +148,20 @@ internal fun FittedMonthCalendar(
     today: LocalDate,
     onMonth: (YearMonth) -> Unit,
     modifier: Modifier,
-    maxRow: Dp = MaxRow,
+    maxRow: Dp = Dp.Infinity,
     maxTextRow: Dp = MaxTextRow,
     /** 見出しの行(‹ 月名 ›)に付ける受け口(下払いのフリップ。PanelFlip)。 */
     headerModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val rowHeight = ((maxHeight - HeaderHeight - WeekdayHeight - CardPadding) / 6).coerceIn(MinRow, maxRow)
+        val fixed = HeaderHeight + WeekdayHeight
+        val rowHeight = ((maxHeight - fixed) / 6).coerceIn(MinRow, maxRow)
+        // カードの高さを先に決め、週の行は weight で 6 等分する(行ごとに px へ丸めると合計が枠より数 px 短くなり、
+        // フリップの裏の Hub と上下の端がずれるため)。
         MonthCalendarCard(
             month = month,
             today = today,
-            rowHeight = rowHeight,
+            cardHeight = fixed + rowHeight * 6,
             textRow = rowHeight.coerceAtMost(maxTextRow),
             onPrev = { onMonth(month.minusMonths(1)) },
             onNext = { onMonth(month.plusMonths(1)) },
@@ -155,7 +174,7 @@ internal fun FittedMonthCalendar(
 private fun MonthCalendarCard(
     month: YearMonth,
     today: LocalDate,
-    rowHeight: Dp,
+    cardHeight: Dp,
     textRow: Dp,
     onPrev: () -> Unit,
     onNext: () -> Unit,
@@ -166,8 +185,9 @@ private fun MonthCalendarCard(
     val language = rememberClockLanguage()
     // 文字の大きさは dp から決める(時計と同じく、端末の文字サイズ設定で崩れないように)。
     val daySize = with(density) { (textRow * 0.64f).toSp() }
-    val smallSize = with(density) { 11.5.dp.toSp() }
-    val titleSize = with(density) { 15.dp.toSp() }
+    val smallSize = with(density) { 10.5.dp.toSp() }
+    val titleSize = with(density) { 14.dp.toSp() }
+    val titleShadow = with(density) { Shadow(Color.Black, Offset(0f, -1.dp.toPx())) }
     val cells = remember(month) { MonthCalendar.cells(month.year, month.monthValue) }
     // 予定のある日の点(D26)。表示中の 6 週分(前後の月のはみ出しも含む)を読む。未許可なら点なし。
     val events by rememberCalendarEvents(cells.first().date, cells.last().date.plusDays(1))
@@ -191,40 +211,71 @@ private fun MonthCalendarCard(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Color(0x9E12141A), CardShape)
-            .border(1.dp, Color(0x14FFFFFF), CardShape)
+            .height(cardHeight)
+            .background(BbCardBackground, CardShape)
+            .border(1.dp, BbCardBorder, CardShape)
             .clip(CardShape)
             .onSizeChanged { slide.width = it.width.toFloat() }
-            .then(slide.gesture)
-            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 4.dp),
+            .then(slide.gesture),
     ) {
-        Row(Modifier.fillMaxWidth().height(HeaderHeight).then(headerModifier), verticalAlignment = Alignment.CenterVertically) {
+        // 帯・罫線・土日の色は止めたまま描き、月送りで動くのは文字と予定の印だけ(マス目ごと滑ると落ち着かないため)。
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(HeaderHeight)
+                .bbHeaderBand()
+                .then(headerModifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             NavArrow(FoldBerryIcons.Line.Back, stringResource(R.string.calendar_prev), counterArrow) { slide.go(-1) }
             Box(Modifier.weight(1f).then(moving), contentAlignment = Alignment.Center) {
-                BasicText(MonthCalendar.title(month.year, month.monthValue, language), style = TextStyle(color = Color(0xEBFFFFFF), fontSize = titleSize))
+                BasicText(
+                    MonthCalendar.title(month.year, month.monthValue, language),
+                    style = TextStyle(color = Color(0xEBFFFFFF), fontSize = titleSize, fontWeight = FontWeight.SemiBold, shadow = titleShadow),
+                )
             }
             NavArrow(FoldBerryIcons.Line.Chevron, stringResource(R.string.calendar_next), counterArrow) { slide.go(1) }
         }
-        Row(Modifier.fillMaxWidth().height(WeekdayHeight).then(counter), verticalAlignment = Alignment.CenterVertically) {
-            MonthCalendar.weekdayLabels(language).forEachIndexed { i, label ->
-                val color = when (i) {
-                    0 -> HolidayColor
-                    6 -> SaturdayColor
-                    else -> Color(0x80FFFFFF)
-                }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    BasicText(label, style = TextStyle(color = color, fontSize = smallSize, fontWeight = FontWeight.Medium))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(WeekdayHeight)
+                .bbSubBand(),
+        ) {
+            Row(Modifier.fillMaxSize().then(counter), verticalAlignment = Alignment.CenterVertically) {
+                MonthCalendar.weekdayLabels(language).forEachIndexed { i, label ->
+                    val color = when (i) {
+                        0 -> HolidayColor
+                        6 -> SaturdayColor
+                        else -> BbBandText
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        BasicText(label, style = TextStyle(color = color, fontSize = smallSize, fontWeight = FontWeight.Medium))
+                    }
                 }
             }
         }
-        Column(moving) {
-            cells.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth().height(rowHeight), verticalAlignment = Alignment.CenterVertically) {
-                    week.forEach { day -> DayCell(day, today, daySize, day.date in eventDays, Modifier.weight(1f).fillMaxHeight()) }
+        Box(Modifier.fillMaxWidth().weight(1f).drawBehind { drawMonthGrid() }) {
+            Column(Modifier.fillMaxSize().then(moving)) {
+                cells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        week.forEach { day -> DayCell(day, today, daySize, day.date in eventDays, Modifier.weight(1f).fillMaxHeight()) }
+                    }
                 }
             }
         }
     }
+}
+
+/** 日付のマス目(6 週 × 7 日)。土日の列をごく薄く塗り、内側だけに罫線を引く(外周はカードの枠線)。 */
+private fun DrawScope.drawMonthGrid() {
+    val col = size.width / 7f
+    val rowPx = size.height / 6f
+    val line = 1.dp.toPx()
+    drawRect(WeekendTint, size = Size(col, size.height))
+    drawRect(WeekendTint, Offset(col * 6f, 0f), Size(col, size.height))
+    for (i in 1 until 7) drawRect(BbGridLine, Offset(col * i, 0f), Size(line, size.height))
+    for (w in 1 until 6) drawRect(BbGridLine, Offset(0f, rowPx * w), Size(size.width, line))
 }
 
 /**
@@ -300,7 +351,7 @@ private val SwipeThreshold = 40.dp
 
 /**
  * 日付 1 マス。日・祝=赤、土=青。前後の月と過ぎた日は薄く、今日は太字と水色の下線(丸で囲まない)。
- * 予定のある日は数字の下に黄色の点(今日は下線のさらに下。D26。2026-11-19 オーナー決定)。薄い日は点も同じだけ薄く。
+ * 予定のある日はマスの右上に黄色の三角(2026-11-28 に案 B で数字の下の点から変更。D26)。薄い日は印も同じだけ薄く。
  */
 @Composable
 private fun DayCell(day: CalendarDay, today: LocalDate, fontSize: TextUnit, hasEvent: Boolean, modifier: Modifier) {
@@ -314,7 +365,22 @@ private fun DayCell(day: CalendarDay, today: LocalDate, fontSize: TextUnit, hasE
     }
     val dim = !day.inMonth || (!isToday && date.isBefore(today))
     val color = if (dim) base.copy(alpha = base.alpha * 0.3f) else base
-    Box(modifier, contentAlignment = Alignment.Center) {
+    val eventModifier = if (hasEvent) {
+        Modifier.drawBehind {
+            // 右上の角に直角を置いた 6dp の三角(角から 2dp 内側)。
+            val inset = 2.dp.toPx()
+            val side = 6.dp.toPx()
+            val right = size.width - inset
+            val triangle = Path().apply {
+                moveTo(right - side, inset)
+                lineTo(right, inset)
+                lineTo(right, inset + side)
+                close()
+            }
+            drawPath(triangle, if (dim) EventMark.copy(alpha = 0.4f) else EventMark)
+        }
+    } else Modifier
+    Box(modifier.then(eventModifier), contentAlignment = Alignment.Center) {
         BasicText(
             date.dayOfMonth.toString(),
             modifier = Modifier.drawBehind {
@@ -328,19 +394,14 @@ private fun DayCell(day: CalendarDay, today: LocalDate, fontSize: TextUnit, hasE
                         cornerRadius = CornerRadius(1.dp.toPx()),
                     )
                 }
-                if (hasEvent) {
-                    val r = 2.dp.toPx()
-                    val y = size.height + (if (isToday) 7.dp else 2.dp).toPx() + r
-                    drawCircle(if (dim) EventDot.copy(alpha = 0.4f) else EventDot, r, Offset(size.width / 2f, y))
-                }
             },
             style = TextStyle(color = color, fontSize = fontSize, fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Light),
         )
     }
 }
 
-/** 予定のある日の点の色。 */
-private val EventDot = Color(0xFFF0C24A)
+/** 予定のある日の印の色。 */
+private val EventMark = Color(0xFFF0C24A)
 
 @Composable
 private fun NavArrow(icon: ImageVector, description: String, modifier: Modifier, onClick: () -> Unit) {

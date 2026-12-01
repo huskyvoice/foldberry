@@ -33,6 +33,9 @@ internal sealed interface EditTarget {
     sealed interface App : EditTarget {
         fun current(a: Assignments): AppRef?
         fun assign(a: Assignments, app: AppRef?): Assignments
+
+        /** 一覧の先頭に出す頭文字(英字キーだけ。§7)。null なら今の並び。 */
+        val initial: Char? get() = null
     }
 
     /** メインの自由枠のフォルダ(フォルダの編集シート FolderSheet。§4.5 / §7。v0.7.1)。index は 0 始まり。 */
@@ -47,6 +50,8 @@ internal sealed interface EditTarget {
         override fun title(resources: Resources) = resources.getString(R.string.assign_key_title, resources.keyName(spec, shifted))
         override fun current(a: Assignments) = a.keys[id]
         override fun assign(a: Assignments, app: AppRef?) = a.withKey(id, app)
+        // Shift 面も同じ英字(Shift+B も B 始まりを先に)。
+        override val initial: Char? get() = if (KeyLayout.isShiftable(spec)) spec.id[0] else null
     }
 
     /** 機能列の送話・戻る・終話(§5.3)。assignId のあるキーだけを渡す。 */

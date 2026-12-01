@@ -259,6 +259,25 @@ class AssignmentsTest {
     }
 
     @Test
+    fun 頭文字で先頭と残りに分ける() {
+        val names = listOf("Bixby", "Chrome", "browser", " BBM", "Ｂｏｏｋ", "ブラウザ", "", "   ", "1B")
+        val (head, rest) = splitByInitial(names, 'B') { it }
+        // 大文字小文字・先頭の空白・全角は一致、日本語名・空・数字始まりは一致しない。各塊の中は元の順。
+        assertEquals(listOf("Bixby", "browser", " BBM", "Ｂｏｏｋ"), head)
+        assertEquals(listOf("Chrome", "ブラウザ", "", "   ", "1B"), rest)
+        assertEquals(names.size, head.size + rest.size)
+        // 小文字で渡しても同じ
+        assertEquals(head, splitByInitial(names, 'b') { it }.first)
+    }
+
+    @Test
+    fun 頭文字が無ければ全部残り() {
+        val names = listOf("Bixby", "Chrome")
+        assertEquals(emptyList<String>() to names, splitByInitial(names, null) { it })
+        assertEquals(emptyList<String>() to names, splitByInitial(names, 'Z') { it })
+    }
+
+    @Test
     fun 時計の設定も書いて読み戻せる() {
         val a = Assignments.EMPTY.copy(clock = ClockSetting(dateStyle = DateStyle.NUMERIC.id))
         assertEquals(AssignmentsCodec.Decoded.Ok(a), AssignmentsCodec.decode(AssignmentsCodec.encode(a)))

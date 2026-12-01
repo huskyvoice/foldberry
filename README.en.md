@@ -8,27 +8,27 @@ The physical-style QWERTY keyboard drawn on screen is not for typing — each ke
 > FoldBerry is an unofficial fan-made app. It is not affiliated with BlackBerry Limited or Samsung Electronics.
 
 <p align="center">
-  <img src="screenshots/shot-cover.png" alt="Cover screen" height="420">
+  <img src="screenshots/shot-cover-en.png" alt="Cover screen" height="420">
   &nbsp;
-  <img src="screenshots/shot-main-portrait.png" alt="Main screen (portrait)" height="420">
+  <img src="screenshots/shot-main-portrait-en.png" alt="Main screen (portrait)" height="420">
 </p>
 <p align="center">Left: cover screen / Right: main screen (portrait)</p>
 <p align="center">
-  <img src="screenshots/shot-main.png" alt="Main screen (landscape, calendar)" height="200">
+  <img src="screenshots/shot-main-en.png" alt="Main screen (landscape, calendar)" height="200">
   &nbsp;
-  <img src="screenshots/shot-main-pictogram.png" alt="Main screen (landscape, calendar, pictograms)" height="200">
+  <img src="screenshots/shot-main-pictogram-en.png" alt="Main screen (landscape, calendar, pictograms)" height="200">
   &nbsp;
-  <img src="screenshots/shot-main-hub.png" alt="Main screen (landscape, Hub)" height="200">
+  <img src="screenshots/shot-main-hub-en.png" alt="Main screen (landscape, Hub)" height="200">
 </p>
 <p align="center">Main screen (landscape) Left: calendar / Center: calendar (pictograms) / Right: Hub</p>
 
 ## Features
 
-- **Launch apps with keys**: Assign any app to 34 keys (letter keys, symbol keys, etc.) and tap to launch it. Long-press a key to change its assignment (in the voice build, the 0 key's long-press starts voice control instead; change its assignment from the assignment list in the settings).
+- **Launch apps with keys**: Assign any app to 34 keys (letter keys, symbol keys, etc.) and tap to launch it. Long-press a key to change its assignment (for letter keys, apps starting with that letter are listed first; in the voice build, the 0 key's long-press starts voice control instead; change its assignment from the assignment list in the settings).
 - **Shift layer**: Tap the left Shift key to switch the 26 letter keys to a second layer (the left Shift turns blue). Assign different apps there; tap the left Shift again to return to the first layer.
-- **Function row**: Send (phone), Menu (settings), Trackpad (app list), Back, and End (go home). Send, Back and End can also be assigned to apps.
+- **Function row**: Send (phone), Menu (settings), Trackpad (app list), Back, and End (go home). Send, Back and End can also be assigned to apps. Swipe the trackpad to control music (right = next, left = previous, up = play/pause). In the settings, you can also make the trackpad blink blue when you have notifications (instead of the counts next to the clock, or both).
 - **Cover screen and main screen**: The layout switches as you fold and unfold. Assignments are shared between both.
-- **BB10-style screen area**: A custom status row (Wi-Fi, per-SIM signal, Bluetooth, battery), a clock with notification counts by type, a monthly calendar with dots on days that have events, and a shortcut row (flashlight, silent mode, auto-rotate, QR, camera). An icon in the status row shows when an alarm is set.
+- **BB10-style screen area**: A custom status row (Wi-Fi, per-SIM signal, Bluetooth, battery), a clock with notification counts by type, a BlackBerry OS-style monthly calendar with marks on days that have events (holidays are Japanese holidays only for now, even when the display language is English), and a shortcut row (flashlight, silent mode, auto-rotate, QR, camera). An icon in the status row shows when an alarm is set. Ongoing notifications — connections such as a VPN, running ones such as a stopwatch, and other persistent ones — appear as icons after the logo.
 - **Music and up next**: Control the music that's playing (play, pause, previous, next) and see your next two events for today and tomorrow.
 - **Hub**: Show your notification list in place of the calendar (swipe the header down to flip between them). Swipe a row sideways to clear it, or tap "Clear all" to clear the notifications shown.
 - **App list**: A paged app list. Filter apps by name with the search field at the top. Assigned apps get a badge. Long-press to assign, open app info, or uninstall.
@@ -36,7 +36,7 @@ The physical-style QWERTY keyboard drawn on screen is not for typing — each ke
 - **Icon style**: Assigned icons on keys and slots (and the playing app's icon on the music controls) can be shown as is (Standard), in gray, or as pictograms (Settings). Pictograms replace app logos with a symbol for what the app does (an envelope for mail, and so on); apps that fit none share one generic symbol. You can change an app's pictogram in the assignment sheet (or, for apps in a folder, in the folder's edit sheet).
 - **Folders**: Put folders holding up to 4 apps into the free slots on the main screen.
 - **Voice control (voice build only)**: Voice control is experimental and only in the "voice build" on the `feature/voice` branch (not in the FoldBerry.apk on Releases). Long-press the 0 key (the one with the mic) and speak to open apps, set alarms and timers, call someone (opens the dialer with their number), turn the flashlight or vibrate mode on and off, assign or clear a letter key ("Assign Gmail to the G key"), open FoldBerry settings, and switch between the calendar and Hub. Works in Japanese and English, and listening happens only on the device (see "Privacy" below).
-- **Settings**: Background (presets or your photo), language (日本語 / English), voice language (voice build only), clock format, haptics on/off, assignment list, export/import of settings, and resetting settings (assignments are kept).
+- **Settings**: Background (presets or your photo), language (日本語 / English), voice language (voice build only), clock format, notification indicator (counts next to the clock / blinking trackpad / both), haptics on/off, assignment list, export/import of settings, and resetting settings (assignments are kept).
 - **Original icons**: The pictograms used when Icon style is set to pictograms. All of them are drawn for FoldBerry.
 
 <p align="center">
@@ -89,8 +89,8 @@ All of the following permissions are optional. If you don't grant one, only the 
 | Permission | Used for | How to grant |
 |---|---|---|
 | Nearby devices / Phone | Bluetooth and per-SIM signal in the status row | Dialog on first launch (change later in App info) |
-| Notification access | Notification counts next to the clock, Hub, music controls | Settings → "Show notification counts" opens the permission screen |
-| Calendar | Up next, calendar dots | Tap the events area ("Show events") to get the prompt |
+| Notification access | Notification counts next to the clock, Hub, music controls, ongoing-notification icons after the logo and the now-playing note on the cover screen (the VPN key shows even without it) | Settings → "Show notification counts" opens the permission screen |
+| Calendar | Up next, calendar event marks | Tap the events area ("Show events") to get the prompt |
 | Modify system settings | Auto-rotate in the shortcut row | The permission screen opens the first time you tap auto-rotate |
 | Microphone | Voice control (voice build only) | Prompt the first time you long-press the 0 key |
 | Contacts | "Call …" in voice control (voice build only) (finds the number by name) | Prompt the first time you say "Call …" |

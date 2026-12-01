@@ -72,4 +72,25 @@ class HubItemsTest {
         assertEquals("16:00", HubItems.timeLabel(LocalDateTime.of(2026, 11, 18, 16, 0), now, true, ClockLanguage.JA))
         assertEquals("09:00", HubItems.timeLabel(LocalDateTime.of(2026, 11, 19, 9, 0), now, true, ClockLanguage.JA))
     }
+
+    @Test
+    fun 日付の帯は今日と昨日とそれより前を曜日付きで出す() {
+        fun label(at: LocalDateTime, now: LocalDateTime, language: ClockLanguage) =
+            HubItems.dayLabel(HubItems.dayOf(at, now), now, language)
+        assertEquals("今日", label(LocalDateTime.of(2026, 11, 18, 0, 0), now, ClockLanguage.JA))
+        assertEquals("Today", label(LocalDateTime.of(2026, 11, 18, 15, 0), now, ClockLanguage.EN))
+        assertEquals("昨日", label(LocalDateTime.of(2026, 11, 17, 23, 59), now, ClockLanguage.JA))
+        assertEquals("Yesterday", label(LocalDateTime.of(2026, 11, 17, 0, 0), now, ClockLanguage.EN))
+        // 2026-11-16 は月曜
+        assertEquals("11/16(月)", label(LocalDateTime.of(2026, 11, 16, 12, 0), now, ClockLanguage.JA))
+        assertEquals("Mon 11/16", label(LocalDateTime.of(2026, 11, 16, 12, 0), now, ClockLanguage.EN))
+        // 日曜は表の先頭(DayOfWeek の 7 を 0 に)
+        assertEquals("11/15(日)", label(LocalDateTime.of(2026, 11, 15, 12, 0), now, ClockLanguage.JA))
+        // 年をまたぐ: 2026-01-01 から見た 2025-12-31 は昨日、12-30(火)はその前
+        val newYear = LocalDateTime.of(2026, 1, 1, 9, 0)
+        assertEquals("昨日", label(LocalDateTime.of(2025, 12, 31, 8, 0), newYear, ClockLanguage.JA))
+        assertEquals("12/30(火)", label(LocalDateTime.of(2025, 12, 30, 8, 0), newYear, ClockLanguage.JA))
+        // 端末の時計がずれて未来になった通知は今日の帯に入れる
+        assertEquals("今日", label(LocalDateTime.of(2026, 11, 19, 9, 0), now, ClockLanguage.JA))
+    }
 }

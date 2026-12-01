@@ -52,6 +52,7 @@ import com.foldberry.launcher.data.DefaultApps
 import com.foldberry.launcher.data.IconStyle
 import com.foldberry.launcher.data.Pictogram
 import com.foldberry.launcher.data.filterByName
+import com.foldberry.launcher.data.splitByInitial
 import com.foldberry.launcher.keyboard.AssignmentBadge
 import com.foldberry.launcher.keyboard.AssignmentSlot
 import com.foldberry.launcher.ui.icons.FoldBerryIcons
@@ -72,6 +73,8 @@ fun AssignSheet(
     onPick: (AppRef) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
+    /** この英字で始まるアプリを一覧の先頭に出し、区切り線のあとに残り(英字キーだけ。§7)。null なら今の並び。 */
+    initial: Char? = null,
     /** 「フォルダを作る」(メインの自由枠だけ。§4.5)。null なら行を出さない。 */
     onMakeFolder: (() -> Unit)? = null,
     /** › で開いたアプリ(そのショートカットのページを出す。HomeController.assignShortcutsOf)。null ならアプリの一覧。 */
@@ -165,6 +168,8 @@ fun AssignSheet(
                 }
                 // 固定した今のアプリは一覧から除く(二重に出さない)。
                 val shown = if (currentEntry == null) matched else matched.filter { it.ref != currentEntry.ref }
+                // 押したキーと同じ頭文字のアプリを先に(絞り込み中も同じ。先に出したものは残りに出さない)。
+                val (head, rest) = splitByInitial(shown, initial) { it.label }
                 LazyColumn(Modifier.fillMaxWidth()) {
                     if (onMakeFolder != null) {
                         item(key = "folder") {
@@ -178,7 +183,7 @@ fun AssignSheet(
                     if (matched.isEmpty()) {
                         item(key = "none") { SheetMessage(stringResource(R.string.assign_no_match)) }
                     }
-                    items(shown, key = { "${it.ref.packageName}/${it.ref.activity}" }) { entry ->
+                    val row: @Composable (AppEntry) -> Unit = { entry ->
                         AppRow(
                             entry, selected = entry.ref == current, badges = AssignmentBadge.slotsOf(assignments, entry.ref, catalogState.defaults),
                             catalog = catalog, onClick = { onPick(entry.ref) },
@@ -186,6 +191,17 @@ fun AssignSheet(
                             onChevron = if (shortcuts[entry.ref].isNullOrEmpty()) null else ({ onShowShortcuts(entry) }),
                         )
                     }
+                    items(head, key = { "${it.ref.packageName}/${it.ref.activity}" }) { row(it) }
+                    // 区切り線は行の線(CLine)と見分けが付くよう、小見出しの線と同じアクセント色。片方が空なら出さない。
+                    if (head.isNotEmpty() && rest.isNotEmpty()) {
+                        item(key = "initial-divider") {
+                            Box(
+                                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)
+                                    .height(1.dp).background(SheetAccent.copy(alpha = 0.33f)),
+                            )
+                        }
+                    }
+                    items(rest, key = { "${it.ref.packageName}/${it.ref.activity}" }) { row(it) }
                 }
             }
         }

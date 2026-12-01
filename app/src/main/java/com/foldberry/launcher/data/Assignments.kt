@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.text.Collator
+import java.text.Normalizer
 import java.util.Locale
 
 /*
@@ -526,6 +527,21 @@ fun <T> filterByName(items: List<T>, query: String, name: (T) -> String): List<T
 fun <T> sortByName(items: List<T>, name: (T) -> String): List<T> {
     val collator = Collator.getInstance(Locale.JAPANESE)
     return items.sortedWith(compareBy<T> { nameGroup(name(it)) }.thenComparator { a, b -> collator.compare(name(a), name(b)) })
+}
+
+/**
+ * 頭文字が letter(英字)のものと残りに分ける(割り当てシートで押したキーと同じ頭文字を先に出す。§7。2026-12-01 オーナー決定)。
+ * 大文字小文字・全角半角は区別しない(全角「Ｂ」も nameGroup では英字なので NFKC でそろえる)。日本語名は一致しない。
+ * partition なので各塊の中は元の並びのまま・重複しない。letter が null なら全部残り。
+ */
+fun <T> splitByInitial(items: List<T>, letter: Char?, name: (T) -> String): Pair<List<T>, List<T>> {
+    if (letter == null) return emptyList<T>() to items
+    val target = letter.uppercaseChar()
+    return items.partition { item ->
+        val first = name(item).trimStart().firstOrNull() ?: return@partition false
+        val half = Normalizer.normalize(first.toString(), Normalizer.Form.NFKC).firstOrNull() ?: return@partition false
+        half.uppercaseChar() == target
+    }
 }
 
 /**

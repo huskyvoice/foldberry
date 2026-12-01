@@ -1,5 +1,6 @@
 package com.foldberry.launcher.data
 
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -49,6 +50,32 @@ object HubItems {
         HubPreview.SENDER -> HubDisplay(item.title.ifBlank { appLabel }, null)
         HubPreview.APP -> HubDisplay(appLabel, null)
     }
+
+    /**
+     * 日付の帯でまとめる日(§4.6。2026-11-28 案 B)。端末の時計がずれて未来になった通知は今日に寄せる(timeLabel と同じ扱い)。
+     */
+    fun dayOf(post: LocalDateTime, now: LocalDateTime): LocalDate = minOf(post.toLocalDate(), now.toLocalDate())
+
+    /**
+     * 日付の帯の文字。今日=「今日」/「Today」、昨日=「昨日」/「Yesterday」、それより前=「11/26(木)」/「Thu 11/26」。
+     * [day] は [dayOf] で寄せた日。
+     */
+    fun dayLabel(day: LocalDate, now: LocalDateTime, language: ClockLanguage): String {
+        val today = now.toLocalDate()
+        val ja = language == ClockLanguage.JA
+        return when (day) {
+            today -> if (ja) "今日" else "Today"
+            today.minusDays(1) -> if (ja) "昨日" else "Yesterday"
+            else -> {
+                // DayOfWeek は月曜=1〜日曜=7。表は日曜始まりなので 7 で割った余りで引く。
+                val w = day.dayOfWeek.value % 7
+                if (ja) "${day.monthValue}/${day.dayOfMonth}(${WEEKDAYS_JA[w]})" else "${WEEKDAYS_EN[w]} ${day.monthValue}/${day.dayOfMonth}"
+            }
+        }
+    }
+
+    private val WEEKDAYS_JA = listOf("日", "月", "火", "水", "木", "金", "土")
+    private val WEEKDAYS_EN = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
     /**
      * 右上の時刻。今日(と時計がずれて未来になった通知)=時刻、昨日=「昨日」、それより前=「月/日」。
