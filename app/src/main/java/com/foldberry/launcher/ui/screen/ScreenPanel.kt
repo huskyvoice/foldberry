@@ -61,7 +61,8 @@ fun ScreenPanel(
             StatusRow(Modifier.fillMaxWidth().height(statusHeight), indicators = statusIndicators, musicPlaying = coverArea != null)
             // 時計の高さは画面部に合わせて伸縮(メイン縦向きの低い画面部でも収まるように)。
             val clockHeight = ((height - statusHeight) * 0.3f).coerceIn(statusHeight * 1.6f, statusHeight * 4.6f)
-            ClockBlock(now, clockHeight, dateStyle, hourFormat, showNotifications = clockNotifications)
+            // 曲名を流すのも音符と同じくカバーだけ(2026-12-25)。
+            ClockBlock(now, clockHeight, dateStyle, hourFormat, showNotifications = clockNotifications, nowPlaying = coverArea != null)
             if (coverArea != null) {
                 coverArea(now.toLocalDate(), Modifier.weight(1f))
             } else {

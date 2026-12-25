@@ -65,6 +65,7 @@ internal fun rememberClockLanguage(): ClockLanguage =
  * 左半分のタップで端末の時計アプリを開く(固定機能、割り当て対象外)。
  *
  * @param height 時計の領域の高さ。文字の大きさはここから決める(端末の文字サイズ設定には左右されない)。
+ * @param nowPlaying 日付の行に再生中の曲名を 1 回流すか(NowPlayingTicker。音楽のタイルが無いカバーだけ true。2026-12-25)
  */
 @Composable
 fun ClockBlock(
@@ -74,6 +75,7 @@ fun ClockBlock(
     hourFormat: HourFormat,
     modifier: Modifier = Modifier,
     showNotifications: Boolean = true,
+    nowPlaying: Boolean = false,
 ) {
     val density = LocalDensity.current
     val (time, ampm, date) = rememberClockText(now, dateStyle, hourFormat)
@@ -81,29 +83,25 @@ fun ClockBlock(
     val timeSize = with(density) { (height * 0.68f).toSp() }
     val subSize = with(density) { (height * 0.17f).toSp() }
     val notifications by NotificationCounter.counts.collectAsState()
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clockAppTap()
-            .padding(horizontal = 18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Bottom) {
+    val dateTextStyle = TextStyle(color = Color(0xC8FFFFFF), fontSize = subSize, fontWeight = FontWeight.Light)
+    // 日付の行の右端に種類別の通知(§4.2)。未許可・未接続(null)なら出さず、件数の行の高さも取らない。
+    val dateRow = @Composable {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.Top) {
+            // 最長は英語の年付き "Wednesday, September 30, 2026"。狭い画面部でも折り返してタイルに食い込まないよう 1 行に限る。
+            // 通知と並んで幅が足りないときは日付のほうを省略する(通知のアイコンは削らない)。
+            BasicText(date, Modifier.weight(1f), style = dateTextStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            notifications?.takeIf { showNotifications }?.let { NotificationBadges(it, iconSize = height * 0.19f, modifier = Modifier.padding(start = 8.dp)) }
+        }
+    }
+    // 左右の余白は行ごとに付ける(曲名は画面の端から端まで流すため)。
+    Column(modifier.fillMaxWidth().clockAppTap()) {
+        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(time, style = TextStyle(color = Color.White, fontSize = timeSize, fontWeight = FontWeight.ExtraLight))
             ampm?.let {
                 BasicText(it, Modifier.padding(start = 6.dp, bottom = height * 0.1f), style = TextStyle(color = Color(0xC8FFFFFF), fontSize = subSize, fontWeight = FontWeight.Light))
             }
         }
-        // 日付の行の右端に種類別の通知(§4.2)。未許可・未接続(null)なら出さず、件数の行の高さも取らない。
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            // 最長は英語の年付き "Wednesday, September 30, 2026"。狭い画面部でも折り返してタイルに食い込まないよう 1 行に限る。
-            // 通知と並んで幅が足りないときは日付のほうを省略する(通知のアイコンは削らない)。
-            BasicText(
-                date, Modifier.weight(1f),
-                style = TextStyle(color = Color(0xC8FFFFFF), fontSize = subSize, fontWeight = FontWeight.Light),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            notifications?.takeIf { showNotifications }?.let { NotificationBadges(it, iconSize = height * 0.19f, modifier = Modifier.padding(start = 8.dp)) }
-        }
+        if (nowPlaying) NowPlayingTicker(dateTextStyle) { dateRow() } else dateRow()
     }
 }
 

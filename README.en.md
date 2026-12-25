@@ -29,7 +29,7 @@ The physical-style QWERTY keyboard drawn on screen is not for typing — each ke
 - **Function row**: Send (phone), Menu (settings), Trackpad (app list), Back, and End (go home). Send, Back and End can also be assigned to apps. Swipe the trackpad to control music (right = next, left = previous, up = play/pause). In the settings, you can also make the trackpad blink blue when you have notifications (instead of the counts next to the clock, or both).
 - **Cover screen and main screen**: The layout switches as you fold and unfold. Assignments are shared between both.
 - **BB10-style screen area**: A custom status row (Wi-Fi, per-SIM signal, Bluetooth, battery), a clock with notification counts by type, a BlackBerry OS-style monthly calendar with marks on days that have events (holidays are Japanese holidays only for now, even when the display language is English), and a shortcut row (flashlight, silent mode, auto-rotate, QR, camera). An icon in the status row shows when an alarm is set. Ongoing notifications — connections such as a VPN, running ones such as a stopwatch, and other persistent ones — appear as icons after the logo.
-- **Music and up next**: Control the music that's playing (play, pause, previous, next) and see your next two events for today and tomorrow.
+- **Music and up next**: Control the music that's playing (play, pause, previous, next) and see your next two events for today and tomorrow. On the cover screen, the cover art and song title scroll once across the date line when the song changes.
 - **Hub**: Show your notification list in place of the calendar (swipe the header down to flip between them). Swipe a row sideways to clear it, or tap "Clear all" to clear the notifications shown.
 - **App list**: A paged app list. Filter apps by name with the search field at the top. Assigned apps get a badge. Long-press to assign, open app info, or uninstall.
 - **App shortcuts**: Items you get by long-pressing an app icon, such as Gmail's "Compose", can also be assigned to keys and slots (tap › next to an app in the assignment sheet, or use the long-press menu in the app list). Available only while FoldBerry is your default home app.
@@ -89,7 +89,7 @@ All of the following permissions are optional. If you don't grant one, only the 
 | Permission | Used for | How to grant |
 |---|---|---|
 | Nearby devices / Phone | Bluetooth and per-SIM signal in the status row | Dialog on first launch (change later in App info) |
-| Notification access | Notification counts next to the clock, Hub, music controls, ongoing-notification icons after the logo and the now-playing note on the cover screen (the VPN key shows even without it) | Settings → "Show notification counts" opens the permission screen |
+| Notification access | Notification counts next to the clock, Hub, music controls, ongoing-notification icons after the logo and the now-playing note and song title on the cover screen (the VPN key shows even without it) | Settings → "Show notification counts" opens the permission screen |
 | Calendar | Up next, calendar event marks | Tap the events area ("Show events") to get the prompt |
 | Modify system settings | Auto-rotate in the shortcut row | The permission screen opens the first time you tap auto-rotate |
 | Microphone | Voice control (voice build only) | Prompt the first time you long-press the 0 key |
